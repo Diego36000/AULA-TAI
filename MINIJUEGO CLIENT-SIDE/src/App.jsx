@@ -80,6 +80,18 @@ function BrandLink({ to = "/inicio", className = "" }) {
   );
 }
 
+function PlatformDisclaimer({ className = "" }) {
+  return (
+    <aside
+      className={`platform-disclaimer${className ? ` ${className}` : ""}`}
+      aria-label="Aviso sobre la naturaleza de la plataforma"
+    >
+      <strong>Plataforma privada e independiente.</strong>{" "}
+      Aula TAI no está vinculada, avalada ni patrocinada por el Instituto Nacional de Administración Pública (INAP) ni por ningún organismo o registro oficial.
+    </aside>
+  );
+}
+
 function App() {
   const [user, setUser] = useState(null);
   const [theme, setTheme] = useState(getInitialTheme);
@@ -161,7 +173,12 @@ function App() {
   }
 
   if (authLoading) {
-    return <main className="auth-shell"><p role="status">Comprobando la sesión…</p></main>;
+    return (
+      <main className="auth-shell">
+        <p role="status">Comprobando la sesión…</p>
+        <PlatformDisclaimer />
+      </main>
+    );
   }
 
   if (authError) {
@@ -173,6 +190,7 @@ function App() {
             Reintentar
           </button>
         </section>
+        <PlatformDisclaimer />
       </main>
     );
   }
@@ -351,6 +369,7 @@ function AuthPage({ initialMode = "login", onAuthenticated }) {
           </button>
         </p>
       </section>
+      <PlatformDisclaimer />
       <p className="auth-footnote">
         La API verifica los tokens de Firebase antes de guardar o consultar datos.
       </p>
@@ -395,6 +414,7 @@ function AppShell({ user, theme, onThemeToggle, onSignOut }) {
           </nav>
         </div>
       </header>
+      <PlatformDisclaimer />
       <main className="app-main">
         <Outlet />
       </main>

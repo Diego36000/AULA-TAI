@@ -8,6 +8,29 @@ html {
   padding: clamp(34px, 6vw, 70px) 0 80px;
 }
 
+.platform-disclaimer {
+  box-sizing: border-box;
+  width: min(100% - 40px, 1120px);
+  margin: 14px auto 0;
+  padding: 11px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-soft);
+  color: var(--mute);
+  font-size: .84rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.platform-disclaimer strong {
+  color: var(--ink);
+}
+
+.auth-shell .platform-disclaimer {
+  width: min(100%, 480px);
+  margin: 0;
+}
+
 .site-navbar__inner {
   width: min(100% - 40px, 1120px);
 }

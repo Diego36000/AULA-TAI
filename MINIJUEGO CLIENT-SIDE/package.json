@@ -1,0 +1,22 @@
+{
+  "name": "tai-estudio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "test:api": "node --test src/api-response.test.js"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

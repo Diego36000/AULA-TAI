@@ -1,0 +1,10 @@
+.gcloudignore
+.git
+.gitignore
+node_modules/
+.env*
+**/*.json
+!package.json
+!package-lock.json
+**/*.key
+**/*.pem

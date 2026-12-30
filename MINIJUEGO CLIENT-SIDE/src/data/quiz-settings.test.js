@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getQuizSettings, getStreakMultiplier } from "./quiz-settings.js";
+import { getQuestionTimeLimit, getQuizSettings, getStreakMultiplier } from "./quiz-settings.js";
 
 test("uses difficulty-based fractions of small banks", () => {
   assert.deepEqual(getQuizSettings(8), {
@@ -79,6 +79,32 @@ test("sets the mixed practice exam to eighty questions, eight lives, and a 1.5 m
   });
   assert.equal(getStreakMultiplier("exam", 5), 1.5);
   assert.throws(() => getQuizSettings(79, "exam"), RangeError);
+});
+
+test("supports a fixed ten-question mode without a streak multiplier", () => {
+  assert.deepEqual(getQuizSettings(25, "ten"), {
+    questionCount: 10,
+    lives: 3,
+    maxStreakMultiplier: 1
+  });
+  assert.equal(getStreakMultiplier("ten", 5), 1);
+  assert.throws(() => getQuizSettings(9, "ten"), RangeError);
+});
+
+test("supports all available questions with a streak multiplier up to x2", () => {
+  assert.deepEqual(getQuizSettings(32, "all-questions"), {
+    questionCount: 32,
+    lives: 4,
+    maxStreakMultiplier: 2
+  });
+  assert.equal(getStreakMultiplier("all-questions", 5), 2);
+});
+
+test("adds fifteen seconds when any answer exceeds thirty-five words", () => {
+  const words = count => Array(count).fill("palabra").join(" ");
+
+  assert.equal(getQuestionTimeLimit({ o: ["respuesta", words(35)] }), 30);
+  assert.equal(getQuestionTimeLimit({ o: ["respuesta", words(36)] }), 45);
 });
 
 test("rejects invalid available-question counts", () => {

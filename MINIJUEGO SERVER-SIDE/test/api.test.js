@@ -169,3 +169,21 @@ test("verifies Firebase tokens and stores only each profile's highest score", as
   const otherScores = await request("/scores", { token: "user-two-token" });
   assert.deepEqual(otherScores.body.scores, []);
 });
+
+test("accepts scores from the new difficulty modes", async () => {
+  for (const difficulty of ["ten", "all-questions"]) {
+    const savedScore = await request("/scores", {
+      method: "POST",
+      token: "user-two-token",
+      body: JSON.stringify({
+        field: "tai2026",
+        category: "all",
+        difficulty,
+        score: 500
+      })
+    });
+
+    assert.equal(savedScore.status, 200);
+    assert.equal(savedScore.body.score.difficulty, difficulty);
+  }
+});

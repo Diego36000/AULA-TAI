@@ -27,11 +27,14 @@ import {
   topicGroups,
   topics
 } from "./data/syllabus.js";
-import { getQuizSettings, getStreakMultiplier } from "./data/quiz-settings.js";
+import {
+  getQuestionTimeLimit,
+  getQuizSettings,
+  getStreakMultiplier
+} from "./data/quiz-settings.js";
 
 const studyFields = window.STUDY_FIELDS;
 const THEME_KEY = "tai-quiz-theme";
-const SECONDS_PER_QUESTION = 30;
 const constitutionCategories = [
   { category: "est", label: "Estructura", description: "Organización y disposiciones de la Constitución" },
   { category: "pre", label: "Preámbulo y Título Preliminar", description: "Preámbulo y artículos 1–9" },
@@ -794,7 +797,11 @@ function ProfilePage({ user, onProfileUpdated }) {
           <ul className="miss">
             {scores.map(score => (
               <li key={`${score.field}-${score.category}-${score.difficulty}`}>
-                <b>{score.field} · {score.category} · {score.difficulty}</b><br />
+                <b>{score.field} · {score.category} · {
+                  score.difficulty === "ten" ? "10 preguntas · sin racha"
+                    : score.difficulty === "all-questions" ? "Todas · racha x2"
+                      : score.difficulty
+                }</b><br />
                 <span className="mute">{score.maxScore} puntos</span>
               </li>
             ))}
@@ -884,6 +891,7 @@ function gameReducer(state, action) {
       const { questionCount, lives } = getQuizSettings(action.pool.length, action.difficulty);
       const questions = shuffle(action.pool).slice(0, questionCount);
       if (!questions.length) return { ...state, error: "No hay preguntas disponibles para esta opción." };
+      const questionTimeLimit = getQuestionTimeLimit(questions[0]);
       return {
         status: "playing",
         field: action.field,
@@ -899,7 +907,8 @@ function gameReducer(state, action) {
         lives,
         initialLives: lives,
         missed: [],
-        secondsLeft: SECONDS_PER_QUESTION,
+        secondsLeft: questionTimeLimit,
+        questionTimeLimit,
         answered: false,
         feedback: null,
         error: ""
@@ -912,18 +921,21 @@ function gameReducer(state, action) {
     case "ANSWER":
       if (state.status !== "playing" || state.answered) return state;
       return resolveAnswer(state, action.answer);
-    case "NEXT":
+    case "NEXT": {
       if (state.status !== "feedback") return state;
       if (state.feedback.gameOver) return { ...state, status: "results" };
+      const questionTimeLimit = getQuestionTimeLimit(state.questions[state.index + 1]);
       return {
         ...state,
         status: "playing",
         index: state.index + 1,
         currentOptions: shuffle(state.questions[state.index + 1].o),
-        secondsLeft: SECONDS_PER_QUESTION,
+        secondsLeft: questionTimeLimit,
+        questionTimeLimit,
         answered: false,
         feedback: null
       };
+    }
     case "MENU":
       return { status: "menu", error: "" };
     default:
@@ -943,6 +955,8 @@ function QuizSession({ quiz, onBack }) {
   const easySettings = getQuizSettings(pool.length, "easy");
   const normalSettings = getQuizSettings(pool.length, "normal");
   const hardSettings = getQuizSettings(pool.length, "hard");
+  const tenSettings = pool.length >= 10 ? getQuizSettings(pool.length, "ten") : null;
+  const allQuestionsSettings = getQuizSettings(pool.length, "all-questions");
   const isMixedReview = quiz.field === "tai2026" && quiz.category === "all";
   const examSettings = isMixedReview && pool.length >= 80
     ? getQuizSettings(pool.length, "exam")
@@ -951,6 +965,8 @@ function QuizSession({ quiz, onBack }) {
     easy: easySettings,
     normal: normalSettings,
     hard: hardSettings,
+    ten: tenSettings,
+    "all-questions": allQuestionsSettings,
     exam: examSettings
   }[difficulty];
   useEffect(() => {
@@ -1042,6 +1058,28 @@ function QuizSession({ quiz, onBack }) {
             <span>Más preguntas · menos vidas</span>
             <small>Racha: hasta x{hardSettings.maxStreakMultiplier}</small>
           </button>
+          {tenSettings && (
+            <button
+              className={`difficulty-option${difficulty === "ten" ? " selected" : ""}`}
+              type="button"
+              aria-pressed={difficulty === "ten"}
+              onClick={() => setDifficulty("ten")}
+            >
+              <strong>10 preguntas</strong>
+              <span>Partida corta</span>
+              <small>Sin multiplicador por racha</small>
+            </button>
+          )}
+          <button
+            className={`difficulty-option${difficulty === "all-questions" ? " selected" : ""}`}
+            type="button"
+            aria-pressed={difficulty === "all-questions"}
+            onClick={() => setDifficulty("all-questions")}
+          >
+            <strong>Todas las preguntas</strong>
+            <span>Completa todo el banco disponible</span>
+            <small>Racha: hasta x{allQuestionsSettings.maxStreakMultiplier}</small>
+          </button>
           {examSettings && (
             <button
               className={`difficulty-option${difficulty === "exam" ? " selected" : ""}`}
@@ -1055,7 +1093,7 @@ function QuizSession({ quiz, onBack }) {
             </button>
           )}
         </div>
-        <p className="mute">La racha aumenta los puntos por respuesta correcta hasta el multiplicador indicado. Cada partida selecciona preguntas al azar y tienes 30 segundos para responder cada una.</p>
+        <p className="mute">La racha aumenta los puntos por respuesta correcta hasta el multiplicador indicado. Tienes 30 segundos por pregunta; si una respuesta supera 35 palabras, dispones de 45 segundos.</p>
         {game.error && <p className="form-error" role="alert">{game.error}</p>}
         <div className="quiz-menu-actions">
           <button className="btn" type="button" onClick={startGame}>Empezar partida</button>
@@ -1067,7 +1105,7 @@ function QuizSession({ quiz, onBack }) {
 
   if (game.status === "playing" || game.status === "feedback") {
     const question = game.questions[game.index];
-    const timerHue = Math.round((game.secondsLeft / SECONDS_PER_QUESTION) * 120);
+    const timerHue = Math.round((game.secondsLeft / game.questionTimeLimit) * 120);
     return (
       <div className="quiz-game">
         <div className="hud">
@@ -1084,12 +1122,12 @@ function QuizSession({ quiz, onBack }) {
           role="progressbar"
           aria-label="Tiempo restante"
           aria-valuemin={0}
-          aria-valuemax={SECONDS_PER_QUESTION}
+          aria-valuemax={game.questionTimeLimit}
           aria-valuenow={game.secondsLeft}
         >
           <i
             style={{
-              width: `${(game.secondsLeft / SECONDS_PER_QUESTION) * 100}%`,
+              width: `${(game.secondsLeft / game.questionTimeLimit) * 100}%`,
               "--timer-hue": timerHue
             }}
           />

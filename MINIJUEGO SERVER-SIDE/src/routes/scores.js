@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-const DIFFICULTIES = new Set(["easy", "normal", "hard", "exam"]);
+const DIFFICULTIES = new Set(["easy", "normal", "hard", "exam", "ten", "all-questions"]);
 
 function isValidScoreRequest({ field, category, difficulty, score }) {
   return typeof field === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(field) &&

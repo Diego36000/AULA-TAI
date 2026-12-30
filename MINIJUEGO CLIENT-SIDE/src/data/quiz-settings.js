@@ -2,16 +2,16 @@ const SMALL_BANK_LIMIT = 30;
 
 const DIFFICULTY_SETTINGS = {
   easy: {
-    smallBankFraction: 0.55,
-    baseQuestionCount: 17,
-    questionsPerScale: 10,
+    maxQuestionFraction: 0.55,
+    baseQuestionCount: 16,
+    questionsPerScale: 3,
     maxQuestionCount: 40,
     questionsPerLife: 5,
     minLives: 3,
     maxStreakMultiplier: 1.33
   },
   normal: {
-    smallBankFraction: 0.75,
+    maxQuestionFraction: 0.7,
     baseQuestionCount: 23,
     questionsPerScale: 13,
     maxQuestionCount: 50,
@@ -20,7 +20,7 @@ const DIFFICULTY_SETTINGS = {
     maxStreakMultiplier: 1.5
   },
   hard: {
-    smallBankFraction: 1,
+    maxQuestionFraction: 0.85,
     baseQuestionCount: 30,
     questionsPerScale: 15,
     maxQuestionCount: 60,
@@ -71,7 +71,7 @@ export function getQuizSettings(availableQuestionCount, difficulty = "easy") {
   }
 
   const scaledQuestionLimit = availableQuestionCount <= SMALL_BANK_LIMIT
-    ? Math.max(1, Math.round(availableQuestionCount * settings.smallBankFraction))
+    ? Math.round(availableQuestionCount * settings.maxQuestionFraction)
     : Math.min(
       settings.maxQuestionCount,
       Math.round(
@@ -79,7 +79,11 @@ export function getQuizSettings(availableQuestionCount, difficulty = "easy") {
         settings.questionsPerScale * Math.log10(availableQuestionCount / SMALL_BANK_LIMIT)
       )
     );
-  const questionCount = Math.min(availableQuestionCount, scaledQuestionLimit);
+  const questionCount = Math.min(
+    availableQuestionCount,
+    scaledQuestionLimit,
+    Math.floor(availableQuestionCount * settings.maxQuestionFraction)
+  );
 
   return {
     questionCount,

@@ -909,6 +909,15 @@ function matchesCategory(fieldId, question, category) {
   return category === "all" || getQuestionCategory(fieldId, question) === category;
 }
 
+const difficultyLabels = {
+  easy: "Fácil",
+  normal: "Normal",
+  hard: "Difícil",
+  ten: "10 preguntas",
+  "all-questions": "Todas las preguntas",
+  exam: "Examen de Prueba"
+};
+
 function resolveAnswer(state, selectedAnswer) {
   const question = state.questions[state.index];
   const correct = selectedAnswer === question.o[0];
@@ -1004,6 +1013,7 @@ function QuizSession({ quiz, onBack }) {
   const [difficulty, setDifficulty] = useState("easy");
   const [record, setRecord] = useState(null);
   const [recordError, setRecordError] = useState("");
+  const [personalRecords, setPersonalRecords] = useState({});
   const field = studyFields[quiz.field];
   const pool = field
     ? field.questions.filter(question => matchesCategory(quiz.field, question, quiz.category))
@@ -1032,8 +1042,40 @@ function QuizSession({ quiz, onBack }) {
   }, [game.status, game.index]);
 
   useEffect(() => {
+    let isCurrent = true;
+    requestApi("/scores")
+      .then(response => {
+        if (!isCurrent) return;
+        const records = {};
+        for (const score of response.scores) {
+          if (score.field === quiz.field && score.category === quiz.category) {
+            records[score.difficulty] = score.maxScore;
+          }
+        }
+        setPersonalRecords(records);
+      })
+      .catch(() => {
+        if (isCurrent) setPersonalRecords({});
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [quiz.field, quiz.category]);
+
+  useEffect(() => {
     if (game.status !== "results") return;
     let isCurrent = true;
+    const validFields = typeof quiz.field === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(quiz.field);
+    const validCategory = typeof quiz.category === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(quiz.category);
+    const validDifficulty = ["easy", "normal", "hard", "exam", "ten", "all-questions"].includes(difficulty);
+    const validScore = Number.isSafeInteger(game.score) && game.score >= 0;
+    if (!validFields || !validCategory || !validDifficulty || !validScore) {
+      setRecord(null);
+      setRecordError("No se pudo guardar el récord: los datos de la partida no son válidos.");
+      return () => {
+        isCurrent = false;
+      };
+    }
     requestApi("/scores", {
       method: "POST",
       body: {
@@ -1049,6 +1091,10 @@ function QuizSession({ quiz, onBack }) {
           score: response.score.maxScore,
           isNewRecord: response.isNewRecord
         });
+        setPersonalRecords(previous => ({
+          ...previous,
+          [difficulty]: response.score.maxScore
+        }));
         setRecordError("");
       })
       .catch(error => {
@@ -1088,31 +1134,43 @@ function QuizSession({ quiz, onBack }) {
             className={`difficulty-option${difficulty === "easy" ? " selected" : ""}`}
             type="button"
             aria-pressed={difficulty === "easy"}
+            disabled={!easySettings.questionCount}
             onClick={() => setDifficulty("easy")}
           >
             <strong>Fácil</strong>
             <span>Menos preguntas · más margen</span>
-            <small>Racha: hasta x{easySettings.maxStreakMultiplier}</small>
+            <small>
+              Racha: hasta x{easySettings.maxStreakMultiplier}<br />
+              {personalRecords.easy === undefined ? "Sin récord personal" : `Récord personal: ${personalRecords.easy} puntos`}
+            </small>
           </button>
           <button
             className={`difficulty-option${difficulty === "normal" ? " selected" : ""}`}
             type="button"
             aria-pressed={difficulty === "normal"}
+            disabled={!normalSettings.questionCount}
             onClick={() => setDifficulty("normal")}
           >
             <strong>Normal</strong>
             <span>Duración y margen equilibrados</span>
-            <small>Racha: hasta x{normalSettings.maxStreakMultiplier}</small>
+            <small>
+              Racha: hasta x{normalSettings.maxStreakMultiplier}<br />
+              {personalRecords.normal === undefined ? "Sin récord personal" : `Récord personal: ${personalRecords.normal} puntos`}
+            </small>
           </button>
           <button
             className={`difficulty-option${difficulty === "hard" ? " selected" : ""}`}
             type="button"
             aria-pressed={difficulty === "hard"}
+            disabled={!hardSettings.questionCount}
             onClick={() => setDifficulty("hard")}
           >
             <strong>Difícil</strong>
             <span>Más preguntas · menos vidas</span>
-            <small>Racha: hasta x{hardSettings.maxStreakMultiplier}</small>
+            <small>
+              Racha: hasta x{hardSettings.maxStreakMultiplier}<br />
+              {personalRecords.hard === undefined ? "Sin récord personal" : `Récord personal: ${personalRecords.hard} puntos`}
+            </small>
           </button>
           {tenSettings && (
             <button
@@ -1123,7 +1181,10 @@ function QuizSession({ quiz, onBack }) {
             >
               <strong>10 preguntas</strong>
               <span>Partida corta</span>
-              <small>Sin multiplicador por racha</small>
+              <small>
+                Sin multiplicador por racha<br />
+                {personalRecords.ten === undefined ? "Sin récord personal" : `Récord personal: ${personalRecords.ten} puntos`}
+              </small>
             </button>
           )}
           <button
@@ -1134,7 +1195,10 @@ function QuizSession({ quiz, onBack }) {
           >
             <strong>Todas las preguntas</strong>
             <span>Completa todo el banco disponible</span>
-            <small>Racha: hasta x{allQuestionsSettings.maxStreakMultiplier}</small>
+            <small>
+              Racha: hasta x{allQuestionsSettings.maxStreakMultiplier}<br />
+              {personalRecords["all-questions"] === undefined ? "Sin récord personal" : `Récord personal: ${personalRecords["all-questions"]} puntos`}
+            </small>
           </button>
           {examSettings && (
             <button
@@ -1145,14 +1209,18 @@ function QuizSession({ quiz, onBack }) {
             >
               <strong>Examen de Prueba</strong>
               <span>Simulacro completo del temario</span>
-              <small>Racha: hasta x{examSettings.maxStreakMultiplier}</small>
+              <small>
+                Racha: hasta x{examSettings.maxStreakMultiplier}<br />
+                {personalRecords.exam === undefined ? "Sin récord personal" : `Récord personal: ${personalRecords.exam} puntos`}
+              </small>
             </button>
           )}
         </div>
         <p className="mute">La racha aumenta los puntos por respuesta correcta hasta el multiplicador indicado. Tienes 30 segundos por pregunta; si una respuesta supera 35 palabras, dispones de 45 segundos.</p>
+        {!gameSettings.questionCount && <p className="mute">Este modo no alcanza a incluir una pregunta dentro de su límite. Elige otra dificultad.</p>}
         {game.error && <p className="form-error" role="alert">{game.error}</p>}
         <div className="quiz-menu-actions">
-          <button className="btn" type="button" onClick={startGame}>Empezar partida</button>
+          <button className="btn" type="button" disabled={!gameSettings.questionCount} onClick={startGame}>Empezar partida</button>
           <button className="secondary-button" type="button" onClick={onBack}>Volver al tema</button>
         </div>
       </div>
@@ -1230,8 +1298,9 @@ function QuizSession({ quiz, onBack }) {
   return (
     <div className="quiz-results">
       <h2>{survived ? "Partida completada" : "Te quedaste sin vidas"}</h2>
-      {record?.isNewRecord && <p className="record-notice">Nuevo récord personal.</p>}
-      {record && !record.isNewRecord && <p className="mute">Tu récord es de {record.score} puntos.</p>}
+      <p className="mute">Modo: {difficultyLabels[difficulty]}</p>
+      {record?.isNewRecord && <p className="record-notice">Nuevo récord personal: {record.score} puntos.</p>}
+      {record && !record.isNewRecord && <p className="mute">Récord personal en {difficultyLabels[difficulty]}: {record.score} puntos.</p>}
       {recordError && <p className="form-error" role="status">{recordError}</p>}
       <div className="stats">
         <div><b>{game.score}</b>puntos</div>

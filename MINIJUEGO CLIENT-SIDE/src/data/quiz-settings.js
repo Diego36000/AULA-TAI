@@ -40,7 +40,7 @@ const DIFFICULTY_SETTINGS = {
   },
   "all-questions": {
     allQuestions: true,
-    fixedLives: 3,
+    fixedLives: 5,
     maxStreakMultiplier: 2
   }
 };

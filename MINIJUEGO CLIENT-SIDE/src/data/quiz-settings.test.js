@@ -9,25 +9,25 @@ test("uses difficulty-based fractions of small banks", () => {
     maxStreakMultiplier: 1.33
   });
   assert.deepEqual(getQuizSettings(8, "normal"), {
-    questionCount: 6,
+    questionCount: 5,
     lives: 3,
     maxStreakMultiplier: 1.5
   });
   assert.deepEqual(getQuizSettings(8, "hard"), {
-    questionCount: 8,
+    questionCount: 6,
     lives: 2,
     maxStreakMultiplier: 1.75
   });
   assert.deepEqual(
     ["easy", "normal", "hard"].map(difficulty => getQuizSettings(20, difficulty).questionCount),
-    [11, 15, 20]
+    [11, 14, 17]
   );
 });
 
 test("sets distinct question counts, lives, and streak multipliers by difficulty", () => {
   assert.deepEqual(getQuizSettings(131, "easy"), {
-    questionCount: 23,
-    lives: 5,
+    questionCount: 18,
+    lives: 4,
     maxStreakMultiplier: 1.33
   });
   assert.deepEqual(getQuizSettings(131, "normal"), {
@@ -44,8 +44,8 @@ test("sets distinct question counts, lives, and streak multipliers by difficulty
 
 test("scales large banks further and caps each difficulty independently", () => {
   assert.deepEqual(getQuizSettings(1231, "easy"), {
-    questionCount: 33,
-    lives: 7,
+    questionCount: 21,
+    lives: 5,
     maxStreakMultiplier: 1.33
   });
   assert.deepEqual(getQuizSettings(1231, "normal"), {
@@ -58,15 +58,15 @@ test("scales large banks further and caps each difficulty independently", () => 
     lives: 6,
     maxStreakMultiplier: 1.75
   });
-  assert.equal(getQuizSettings(20000, "easy").questionCount, 40);
+  assert.equal(getQuizSettings(20000, "easy").questionCount, 24);
   assert.equal(getQuizSettings(20000, "normal").questionCount, 50);
   assert.equal(getQuizSettings(20000, "hard").questionCount, 60);
 });
 
 test("keeps the easy mode less forgiving than before for the combined CE bank", () => {
   assert.deepEqual(getQuizSettings(425, "easy"), {
-    questionCount: 29,
-    lives: 6,
+    questionCount: 19,
+    lives: 4,
     maxStreakMultiplier: 1.33
   });
 });
@@ -91,7 +91,20 @@ test("supports a fixed ten-question mode without a streak multiplier", () => {
   assert.throws(() => getQuizSettings(9, "ten"), RangeError);
 });
 
-test("supports all available questions with a streak multiplier up to x2", () => {
+test("caps easy, normal, and hard questions at their share of the bank", () => {
+  const caps = { easy: 0.55, normal: 0.7, hard: 0.85 };
+  for (const availableQuestionCount of [1, 2, 8, 20, 31, 131, 1231, 20000]) {
+    for (const [difficulty, maximumFraction] of Object.entries(caps)) {
+      const { questionCount } = getQuizSettings(availableQuestionCount, difficulty);
+      assert.ok(
+        questionCount <= Math.floor(availableQuestionCount * maximumFraction),
+        `${difficulty} exceeds its ${maximumFraction * 100}% cap for ${availableQuestionCount} questions`
+      );
+    }
+  }
+});
+
+test("keeps all questions as a separate full-bank mode with an x2 streak multiplier", () => {
   assert.deepEqual(getQuizSettings(32, "all-questions"), {
     questionCount: 32,
     lives: 5,

@@ -37,6 +37,10 @@ npm run dev
 
 Completa `MINIJUEGO CLIENT-SIDE/.env.local` con la configuración web de Firebase. La API local escucha en el puerto `3001`; el cliente usa `http://localhost:3001/api` por defecto. Para más detalles de configuración del servidor, consulta `MINIJUEGO SERVER-SIDE/README.md`.
 
+## Modos de partida
+
+Además de Fácil, Normal, Difícil y el examen de prueba, se puede elegir una partida de 10 preguntas sin multiplicador por racha o jugar con todas las preguntas disponibles y un multiplicador de racha de hasta x2. Las preguntas con alguna respuesta de más de 35 palabras tienen 45 segundos; las demás, 30.
+
 ## Pruebas
 
 Ejecuta `npm test` desde las carpetas `MINIJUEGO CLIENT-SIDE` y `MINIJUEGO SERVER-SIDE`.

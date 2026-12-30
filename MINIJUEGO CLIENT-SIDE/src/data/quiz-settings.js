@@ -32,6 +32,17 @@ const DIFFICULTY_SETTINGS = {
     fixedQuestionCount: 80,
     fixedLives: 8,
     maxStreakMultiplier: 1.5
+  },
+  ten: {
+    fixedQuestionCount: 10,
+    fixedLives: 3,
+    maxStreakMultiplier: 1
+  },
+  "all-questions": {
+    allQuestions: true,
+    questionsPerLife: 10,
+    minLives: 2,
+    maxStreakMultiplier: 2
   }
 };
 
@@ -41,9 +52,16 @@ export function getQuizSettings(availableQuestionCount, difficulty = "easy") {
   }
   const settings = DIFFICULTY_SETTINGS[difficulty];
   if (!settings) throw new RangeError(`Dificultad no válida: ${difficulty}.`);
+  if (settings.allQuestions) {
+    return {
+      questionCount: availableQuestionCount,
+      lives: Math.max(settings.minLives, Math.ceil(availableQuestionCount / settings.questionsPerLife)),
+      maxStreakMultiplier: settings.maxStreakMultiplier
+    };
+  }
   if (settings.fixedQuestionCount) {
     if (availableQuestionCount < settings.fixedQuestionCount) {
-      throw new RangeError(`El examen de prueba requiere al menos ${settings.fixedQuestionCount} preguntas.`);
+      throw new RangeError(`Esta dificultad requiere al menos ${settings.fixedQuestionCount} preguntas.`);
     }
 
     return {
@@ -79,4 +97,11 @@ export function getStreakMultiplier(difficulty, streak) {
   }
 
   return 1 + ((settings.maxStreakMultiplier - 1) * Math.min(streak, 5)) / 5;
+}
+
+export function getQuestionTimeLimit(question) {
+  const hasLongAnswer = question.o.some(answer =>
+    answer.trim().split(/\s+/).length > 35
+  );
+  return hasLongAnswer ? 45 : 30;
 }

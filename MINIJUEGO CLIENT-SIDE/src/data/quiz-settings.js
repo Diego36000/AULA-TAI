@@ -40,8 +40,7 @@ const DIFFICULTY_SETTINGS = {
   },
   "all-questions": {
     allQuestions: true,
-    questionsPerLife: 10,
-    minLives: 2,
+    fixedLives: 5,
     maxStreakMultiplier: 2
   }
 };
@@ -55,7 +54,7 @@ export function getQuizSettings(availableQuestionCount, difficulty = "easy") {
   if (settings.allQuestions) {
     return {
       questionCount: availableQuestionCount,
-      lives: Math.max(settings.minLives, Math.ceil(availableQuestionCount / settings.questionsPerLife)),
+      lives: settings.fixedLives,
       maxStreakMultiplier: settings.maxStreakMultiplier
     };
   }

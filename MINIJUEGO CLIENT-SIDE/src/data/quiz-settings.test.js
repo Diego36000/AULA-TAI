@@ -94,9 +94,10 @@ test("supports a fixed ten-question mode without a streak multiplier", () => {
 test("supports all available questions with a streak multiplier up to x2", () => {
   assert.deepEqual(getQuizSettings(32, "all-questions"), {
     questionCount: 32,
-    lives: 4,
+    lives: 5,
     maxStreakMultiplier: 2
   });
+  assert.equal(getQuizSettings(1231, "all-questions").lives, 5);
   assert.equal(getStreakMultiplier("all-questions", 5), 2);
 });
 

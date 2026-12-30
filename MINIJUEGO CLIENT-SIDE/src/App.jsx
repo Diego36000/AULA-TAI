@@ -382,6 +382,7 @@ function AuthPage({ initialMode = "login", onAuthenticated }) {
 
 function AppShell({ user, theme, onThemeToggle, onSignOut }) {
   const [showTop, setShowTop] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     function updateVisibility() {
@@ -395,6 +396,15 @@ function AppShell({ user, theme, onThemeToggle, onSignOut }) {
     return () => window.removeEventListener("scroll", updateVisibility);
   }, []);
 
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    function closeOnEscape(event) {
+      if (event.key === "Escape") setIsMobileMenuOpen(false);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [isMobileMenuOpen]);
+
   return (
     <>
       <header className="site-navbar">
@@ -405,7 +415,7 @@ function AppShell({ user, theme, onThemeToggle, onSignOut }) {
             <NavLink className="site-nav-link" to="/perfil">Perfil</NavLink>
             <span className="user-greeting">Hola, {user.nickname || user.name}</span>
             <button
-              className="theme-toggle"
+              className="theme-toggle desktop-theme-toggle"
               type="button"
               aria-label={`Cambiar al tema ${theme === "dark" ? "claro" : "oscuro"}`}
               aria-pressed={theme === "dark"}
@@ -414,6 +424,52 @@ function AppShell({ user, theme, onThemeToggle, onSignOut }) {
               {theme === "dark" ? <SunIcon /> : <MoonIcon />}
             </button>
             <button className="nav-logout" type="button" onClick={onSignOut}>Salir</button>
+            <button
+              className="mobile-menu-toggle"
+              type="button"
+              aria-label={isMobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation-menu"
+              onClick={() => setIsMobileMenuOpen(open => !open)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            {isMobileMenuOpen && (
+              <div className="mobile-navigation-panel" id="mobile-navigation-menu">
+                <NavLink className="site-nav-link" to="/inicio" onClick={() => setIsMobileMenuOpen(false)}>
+                  Inicio
+                </NavLink>
+                <NavLink className="site-nav-link" to="/perfil" onClick={() => setIsMobileMenuOpen(false)}>
+                  Perfil
+                </NavLink>
+                <button
+                  className="nav-logout mobile-menu-logout"
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onSignOut();
+                  }}
+                >
+                  Salir
+                </button>
+                <div className="mobile-navigation-theme">
+                  <span className="theme-label">
+                    Tema {theme === "dark" ? "claro" : "oscuro"}
+                  </span>
+                  <button
+                    className="theme-toggle"
+                    type="button"
+                    aria-label={`Cambiar al tema ${theme === "dark" ? "claro" : "oscuro"}`}
+                    aria-pressed={theme === "dark"}
+                    onClick={onThemeToggle}
+                  >
+                    {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+                  </button>
+                </div>
+              </div>
+            )}
           </nav>
         </div>
       </header>
